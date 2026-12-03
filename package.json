@@ -1,0 +1,17 @@
+{
+  "name": "english-workbook",
+  "version": "1.0.0",
+  "private": true,
+  "description": "英語題本：模擬測驗與分項練習 PWA（Vue 3 + Node.js + MySQL），含訪客獨立沙盒",
+  "workspaces": ["packages/*", "apps/*"],
+  "engines": { "node": ">=20.6" },
+  "scripts": {
+    "dev": "npm run dev -w @ewb/api & npm run dev -w @ewb/web",
+    "build": "npm run build -w @ewb/web && npm run build -w @ewb/api",
+    "start": "npm run start -w @ewb/api",
+    "db:setup": "npm run db:setup -w @ewb/api",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": { "typescript": "^5.6.3" }
+}

@@ -1,0 +1,29 @@
+# 本機一鍵啟動：docker compose up --build，然後開 http://localhost:4000
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ewb
+      MYSQL_USER: ewb
+      MYSQL_PASSWORD: ewb
+      MYSQL_ROOT_PASSWORD: ewb-root-local-only
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-uewb', '-pewb']
+      interval: 5s
+      retries: 20
+    volumes: [dbdata:/var/lib/mysql]
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: mysql://ewb:ewb@db:3306/ewb
+      # 同一個私有網路內的 MySQL 8.4 需要取得伺服器公鑰；公開網路請改用 DB_SSL
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: 'true'
+      COOKIE_SECURE: 'false'
+      CORS_ORIGINS: http://localhost:4000
+      JWT_SECRET: local-docker-secret-please-change-0123456789
+    ports: ['4000:4000']
+volumes:
+  dbdata:
