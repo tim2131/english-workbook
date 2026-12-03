@@ -2,6 +2,8 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import mysql from 'mysql2/promise'
+import { config } from '../config'
 import { exec, pool, q } from './pool'
 import { logger } from '../lib/logger'
 
@@ -21,7 +23,29 @@ async function findDir() {
   throw new Error('找不到 migrations 資料夾')
 }
 
+/** 資料庫不存在時自動建立（可沿用同一個 TiDB 叢集，只要把連線網址最後的資料庫名稱換掉） */
+async function ensureDatabase() {
+  const url = new URL(config.DATABASE_URL)
+  const name = decodeURIComponent(url.pathname.replace(/^\//, ''))
+  if (!/^[A-Za-z0-9_]{1,64}$/.test(name)) return
+  try {
+    await pool.query('SELECT 1')
+  } catch (e) {
+    if (!['ER_BAD_DB_ERROR', 'ER_DBACCESS_DENIED_ERROR'].includes((e as { code?: string }).code ?? '')) throw e
+    url.pathname = '/'
+    const conn = await mysql.createConnection({
+      uri: url.toString(),
+      ssl: config.DB_SSL ? { ca: config.DB_SSL_CA?.replace(/\\n/g, '\n'), rejectUnauthorized: true } : undefined,
+      allowPublicKeyRetrieval: !!config.DB_ALLOW_PUBLIC_KEY_RETRIEVAL,
+    })
+    await conn.query(`CREATE DATABASE IF NOT EXISTS \`${name}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`)
+    await conn.end()
+    logger.info({ database: name }, '已建立資料庫')
+  }
+}
+
 export async function migrate() {
+  await ensureDatabase()
   await exec(
     pool,
     `CREATE TABLE IF NOT EXISTS schema_migrations (
