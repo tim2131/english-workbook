@@ -44,17 +44,28 @@ async function ensureDatabase() {
   }
 }
 
+const MIGRATIONS = 'ewb_schema_migrations'
+
+/** 安全檢查：這個資料庫如果已經有別的系統的資料表，拒絕啟動，避免寫進別人的資料庫 */
+async function guardForeignDatabase() {
+  const tables = new Set((await q<{ t: string }>(pool, 'SELECT table_name AS t FROM information_schema.tables WHERE table_schema = DATABASE()')).map((r) => String(r.t).toLowerCase()))
+  if (tables.size && !tables.has(MIGRATIONS) && !tables.has('books')) {
+    throw new Error(`資料庫「${new URL(config.DATABASE_URL).pathname.slice(1)}」裡已經有其他系統的資料表（例如 ${[...tables].slice(0, 3).join('、')}），為了安全拒絕啟動。請把 DATABASE_URL 最後的資料庫名稱改成專用的名稱（例如 ewb）。`)
+  }
+}
+
 export async function migrate() {
   await ensureDatabase()
+  await guardForeignDatabase()
   await exec(
     pool,
-    `CREATE TABLE IF NOT EXISTS schema_migrations (
+    `CREATE TABLE IF NOT EXISTS ${MIGRATIONS} (
        version VARCHAR(64) NOT NULL PRIMARY KEY,
        applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   )
   const done = new Set(
-    (await q<{ version: string }>(pool, 'SELECT version FROM schema_migrations')).map((r) => r.version),
+    (await q<{ version: string }>(pool, `SELECT version FROM ${MIGRATIONS}`)).map((r) => r.version),
   )
   const dir = await findDir()
   const files = (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort()
@@ -68,7 +79,7 @@ export async function migrate() {
       .map((s) => s.trim())
       .filter(Boolean)
     for (const s of statements) await exec(pool, s)
-    await exec(pool, 'INSERT INTO schema_migrations (version) VALUES (?)', [f])
+    await exec(pool, `INSERT INTO ${MIGRATIONS} (version) VALUES (?)`, [f])
     logger.info({ migration: f }, '已套用資料庫遷移')
   }
 }
