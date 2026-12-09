@@ -60,6 +60,18 @@ npm test                          # API 整合測試 30 組，含三種身分的
 
 或用 Docker：`docker compose up --build` → http://localhost:4000
 
+### Docker 開發環境（熱更新，不必在主機安裝 Node.js）
+
+```bash
+docker compose -f docker-compose.dev.yml up
+```
+
+- 網站 http://localhost:5175（Vite，存檔後畫面立即更新）
+- API http://localhost:4100/api/health（tsx watch，存檔後自動重啟）
+- MySQL `127.0.0.1:3310`（帳號／密碼 `ewb`），另外建好測試用的 `ewb_test`
+- 測試：`docker compose -f docker-compose.dev.yml exec api npm test`
+- 埠號被占用時可用 `WEB_PORT`、`API_PORT`、`DB_PORT` 改掉
+
 ## 專案結構
 
 ```
