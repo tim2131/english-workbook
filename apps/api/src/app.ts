@@ -17,6 +17,8 @@ import { loadSandbox, requireSandbox } from './middleware/sandbox'
 import { authRouter } from './routes/auth'
 import { cartRouter, shopRouter } from './routes/shop'
 import { studyRouter } from './routes/study'
+import { adminRouter } from './routes/admin'
+import { partnerRouter } from './routes/partner'
 
 export function createApp() {
   const app = express()
@@ -82,6 +84,9 @@ export function createApp() {
   api.use(authRouter)
   const sbx = Router()
   sbx.use(requireSandbox)
+  // 後台與通路端先掛：避免經過考生專用的路由（那些路由整個要求考生身分）
+  sbx.use('/admin', adminRouter)
+  sbx.use('/partner', partnerRouter)
   sbx.use(shopRouter)
   sbx.use(cartRouter)
   sbx.use(studyRouter)

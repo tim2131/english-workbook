@@ -7,6 +7,7 @@ import { config } from '../config'
 import { exec, pool, q, tx } from '../db/pool'
 import { HttpError } from '../lib/errors'
 import { logger } from '../lib/logger'
+import { seedAdmin } from './seedAdmin'
 
 export const BCRYPT_COST = config.isTest ? 4 : 12
 let demoHash: Promise<string> | null = null
@@ -19,8 +20,11 @@ const rand = (n: number, salt: number) => {
   return x - Math.floor(x)
 }
 
+// 題目答案是全站共用的唯讀內容，建立沙盒時重複用到，快取起來
+const keyCache = new Map<string, Promise<{ no: number; answer: number }[]>>()
 async function answersFor(conn: PoolConnection, bookId: string) {
-  return q<{ no: number; answer: number }>(conn, 'SELECT no, answer FROM questions WHERE book_id = ? ORDER BY no', [bookId])
+  if (!keyCache.has(bookId)) keyCache.set(bookId, q<{ no: number; answer: number }>(conn, 'SELECT no, answer FROM questions WHERE book_id = ? ORDER BY no', [bookId]).catch((e) => { keyCache.delete(bookId); throw e }))
+  return keyCache.get(bookId)!
 }
 /** 依答對率產生作答；回傳答對題數 */
 async function fillAnswers(conn: PoolConnection, attemptId: number, bookId: string, opts: { upto: number; rate: number; salt: number; flags?: number[]; checked?: boolean; at: (no: number) => Date }) {
@@ -56,10 +60,6 @@ export async function seedSandbox(conn: PoolConnection, sbx: string) {
     [uid, 'm3', 'purchase', orderNo, new Date(now - 31 * day)],
     [uid, 'p1', 'code', 'SCHL-2026-A1B2', new Date(now - 31 * day)],
   ]])
-  await exec(conn, 'INSERT INTO codes (sandbox_id, code, book_id, issuer, used_by, used_at) VALUES ?', [[
-    [sbx, 'SCHL-2026-A1B2', 'p1', '合作學校', uid, new Date(now - 31 * day)],
-    [sbx, 'DEMO-2026-7K4M', 'p2', '示範活動', null, null],
-  ]])
   // 購物車：第 4 回＋Part 5 文法
   await exec(conn, 'INSERT INTO cart_items (user_id, book_id, selected, added_at) VALUES ?', [[
     [uid, 'm4', 1, new Date(now - 2 * day)],
@@ -84,6 +84,8 @@ export async function seedSandbox(conn: PoolConnection, sbx: string) {
     uid, '解析不清楚', 'm3', 34, '第 34 題的解析可以再多說明 given 的用法嗎？', '感謝回饋！已在解析補充 given 當介系詞「考慮到…」的用法，重新整理頁面即可看到。',
     new Date(now - 10 * day), new Date(now - 9 * day),
   ])
+  // 後台示範資料：管理者、補習班、其他考生、訂單、代碼批次、回饋、操作紀錄（兌換代碼 SCHL-2026-A1B2、DEMO-2026-7K4M 在這裡建立）
+  await seedAdmin(conn, sbx, await getDemoHash(), uid, fillAnswers)
 }
 
 export interface Sandbox { id: string; lastSeenAt: Date }
@@ -106,8 +108,9 @@ export async function createSandbox(ip: string): Promise<Sandbox> {
 }
 
 export async function findSandbox(id: string): Promise<Sandbox | null> {
-  const [r] = await q(pool, 'SELECT id, last_seen_at FROM sandboxes WHERE id = ?', [id])
-  if (!r) return null
+  // 舊版沙盒（加入管理者、補習班身分之前建立的）沒有後台示範資料，當成過期，重新建立一個
+  const [r] = await q(pool, "SELECT s.id, s.last_seen_at, EXISTS (SELECT 1 FROM users u WHERE u.sandbox_id = s.id AND u.role = 'admin') AS v2 FROM sandboxes s WHERE s.id = ?", [id])
+  if (!r || !Number(r.v2)) return null
   const last = new Date(String(r.last_seen_at).replace(' ', 'T') + 'Z')
   if (Date.now() - last.getTime() > config.SANDBOX_TTL_HOURS * 3600e3) return null
   return { id: r.id as string, lastSeenAt: last }
@@ -119,7 +122,7 @@ export const touchSandbox = (id: string) => exec(pool, 'UPDATE sandboxes SET las
 export async function resetSandbox(id: string) {
   await tx(async (conn) => {
     await exec(conn, 'DELETE FROM users WHERE sandbox_id = ?', [id])
-    await exec(conn, 'DELETE FROM codes WHERE sandbox_id = ?', [id])
+    for (const t of ['codes', 'code_batches', 'channels', 'book_overrides', 'question_overrides', 'admin_logs']) await exec(conn, `DELETE FROM ${t} WHERE sandbox_id = ?`, [id])
     await seedSandbox(conn, id)
   })
 }

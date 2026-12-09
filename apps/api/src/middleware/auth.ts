@@ -4,7 +4,7 @@ import type { NextFunction, Request, Response } from 'express'
 import { config } from '../config'
 import { pool, q } from '../db/pool'
 import { COOKIE, httpOnly } from '../lib/cookies'
-import { unauthorized } from '../lib/errors'
+import { forbidden, unauthorized } from '../lib/errors'
 
 interface Claims { sub: string; sbx: string; ver: number; rem: 0 | 1; iat: number }
 
@@ -35,12 +35,12 @@ export async function loadUser(req: Request, res: Response, next: NextFunction) 
     return next()
   }
   if (claims.sbx !== req.sandbox.id) return next()
-  const [u] = await q(pool, 'SELECT id, email, name, verified, token_version FROM users WHERE id = ? AND sandbox_id = ?', [Number(claims.sub), req.sandbox.id])
-  if (!u || u.token_version !== claims.ver) {
+  const [u] = await q(pool, 'SELECT id, email, name, verified, token_version, role, status, channel_id FROM users WHERE id = ? AND sandbox_id = ?', [Number(claims.sub), req.sandbox.id])
+  if (!u || u.token_version !== claims.ver || u.status !== 'active') {
     clearSession(res)
     return next()
   }
-  req.user = { id: u.id as number, email: u.email as string, name: u.name as string, verified: !!u.verified }
+  req.user = { id: u.id as number, email: u.email as string, name: u.name as string, verified: !!u.verified, role: u.role as 'member' | 'admin' | 'partner', channelId: (u.channel_id as number) ?? null }
   // 滑動期限：超過 5 分鐘就換發
   if (Date.now() / 1000 - claims.iat > 300) issueSession(res, { id: req.user.id, token_version: claims.ver }, req.sandbox.id, !!claims.rem)
   next()
@@ -48,5 +48,12 @@ export async function loadUser(req: Request, res: Response, next: NextFunction) 
 
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   if (!req.user) throw unauthorized()
+  next()
+}
+
+/** 只允許指定角色（管理後台、補習班端） */
+export const requireRole = (...roles: ('member' | 'admin' | 'partner')[]) => (req: Request, _res: Response, next: NextFunction) => {
+  if (!req.user) throw unauthorized()
+  if (!roles.includes(req.user.role)) throw forbidden('這個帳號沒有權限使用這項功能')
   next()
 }

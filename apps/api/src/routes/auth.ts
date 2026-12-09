@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { Router, type Request } from 'express'
 import bcrypt from 'bcryptjs'
 import {
-  changePasswordSchema, DEFAULT_PREFS, DEMO, forgotSchema, loginSchema, prefsSchema, profileSchema,
+  changePasswordSchema, DEFAULT_PREFS, DEMO, DEMO_ACCOUNTS, forgotSchema, loginSchema, prefsSchema, profileSchema,
   registerSchema, resetSchema, verifySchema, type Me, type Prefs,
 } from '@ewb/shared'
 import { exec, json, pool, q, type Row } from '../db/pool'
@@ -28,8 +28,11 @@ export const toMe = (u: Row): Me => ({
   verified: !!u.verified,
   createdAt: dt(u.created_at).toISOString(),
   prefs: { ...DEFAULT_PREFS, ...json<Partial<Prefs>>(u.prefs, {}) },
+  role: ((u.role as string) || 'member') as Me['role'],
+  channel: (u.channel as string) ?? null,
 })
-const userById = async (req: Request) => (await q(pool, 'SELECT * FROM users WHERE id = ?', [req.user!.id]))[0]
+const USER_SQL = 'SELECT u.*, c.name AS channel FROM users u LEFT JOIN channels c ON c.id = u.channel_id'
+const userById = async (req: Request) => (await q(pool, USER_SQL + ' WHERE u.id = ?', [req.user!.id]))[0]
 
 export const authRouter = Router()
 
@@ -37,12 +40,12 @@ export const authRouter = Router()
 authRouter.get('/session', sandboxLimiter, ensureSandbox, async (req, res) => {
   const csrf = issueCsrf(req, res)
   const me = req.user ? toMe(await userById(req)) : null
-  res.json({ csrf, me, demo: DEMO, sandboxExpiresAt: sandboxExpiresAt(req.sandbox!.lastSeenAt) })
+  res.json({ csrf, me, demo: DEMO, accounts: DEMO_ACCOUNTS, sandboxExpiresAt: sandboxExpiresAt(req.sandbox!.lastSeenAt) })
 })
 
 authRouter.post('/auth/login', loginLimiter, requireSandbox, async (req, res) => {
   const { email, password, remember } = body(req, loginSchema)
-  const [u] = await q(pool, 'SELECT * FROM users WHERE sandbox_id = ? AND email = ?', [req.sandbox!.id, email])
+  const [u] = await q(pool, USER_SQL + ' WHERE u.sandbox_id = ? AND u.email = ?', [req.sandbox!.id, email])
   const locked = u?.locked_until ? dt(u.locked_until) : null
   if (u && locked && locked.getTime() > Date.now()) {
     throw new HttpError(423, `密碼錯誤次數過多，請 ${Math.ceil((locked.getTime() - Date.now()) / 60e3)} 分鐘後再試`, 'LOCKED')
@@ -60,7 +63,9 @@ authRouter.post('/auth/login', loginLimiter, requireSandbox, async (req, res) =>
     }
     throw unauthorized('帳號或密碼錯誤')
   }
-  await exec(pool, 'UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE id = ?', [u.id])
+  if (u.status !== 'active') throw new HttpError(403, '這個帳號已被停權，如有疑問請聯絡客服', 'SUSPENDED')
+  await exec(pool, 'UPDATE users SET failed_attempts = 0, locked_until = NULL, last_login_at = ? WHERE id = ?', [new Date(), u.id])
+  if (u.role !== 'member') await exec(pool, 'INSERT INTO admin_logs (sandbox_id, user_id, action, target, detail) VALUES (?, ?, ?, ?, ?)', [req.sandbox!.id, u.id, '登入', u.name, u.role === 'admin' ? '後台登入' : '補習班端登入'])
   issueSession(res, { id: u.id as number, token_version: u.token_version as number }, req.sandbox!.id, !!remember)
   res.json({ me: toMe(u) })
 })

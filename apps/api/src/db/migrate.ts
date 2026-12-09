@@ -78,8 +78,16 @@ export async function migrate() {
       .split(/;\s*$/m)
       .map((s) => s.trim())
       .filter(Boolean)
-    for (const s of statements) await exec(pool, s)
-    await exec(pool, `INSERT INTO ${MIGRATIONS} (version) VALUES (?)`, [f])
+    // 中途失敗或兩個實例同時啟動時可重跑：已存在的欄位、資料表、索引直接略過
+    const SKIP = ['ER_DUP_FIELDNAME', 'ER_TABLE_EXISTS_ERROR', 'ER_DUP_KEYNAME']
+    for (const s of statements) {
+      try {
+        await exec(pool, s)
+      } catch (e) {
+        if (!SKIP.includes((e as { code?: string }).code ?? '')) throw e
+      }
+    }
+    await exec(pool, `INSERT IGNORE INTO ${MIGRATIONS} (version) VALUES (?)`, [f])
     logger.info({ migration: f }, '已套用資料庫遷移')
   }
 }

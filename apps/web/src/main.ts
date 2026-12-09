@@ -7,6 +7,7 @@ import { useSession } from './stores/session'
 import './styles/design.css'
 import './styles/app.css'
 import './styles/desktop.css'
+import './styles/admin.css'
 
 const app = createApp(App)
 app.use(createPinia())

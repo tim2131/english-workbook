@@ -3,7 +3,8 @@ import { Router } from 'express'
 import { answerSchema, feedbackSchema, startSchema, type Question, type QuestionReview } from '@ewb/shared'
 import { exec, json, pool, q, type Row } from '../db/pool'
 import { badRequest, HttpError, notFound } from '../lib/errors'
-import { requireAuth } from '../middleware/auth'
+import { requireRole } from '../middleware/auth'
+import { B, Q } from '../services/overrides'
 import { body } from '../middleware/validate'
 import { attemptResult, attemptState, getAttempt, startAttempt, submitAttempt, weakness } from '../services/attempts'
 
@@ -40,16 +41,16 @@ const toReview = (r: Row): QuestionReview => ({
   script: (r.script as string) ?? null,
   optionsZh: null,
 })
-const questionRows = (bookId: string) =>
-  q(pool, 'SELECT qq.*, g.scene, g.directions, g.script, g.seq FROM questions qq JOIN qgroups g ON g.id = qq.group_id WHERE qq.book_id = ? ORDER BY qq.no', [bookId])
+const questionRows = (bookId: string, sbx: string) =>
+  q(pool, `SELECT qq.*, g.scene, g.directions, g.script, g.seq FROM ${Q(sbx)} qq JOIN qgroups g ON g.id = qq.group_id WHERE qq.book_id = ? ORDER BY qq.no`, [bookId])
 
 export const studyRouter = Router()
-studyRouter.use(requireAuth)
+studyRouter.use(requireRole('member'))
 
 /** 我的題本：已擁有的題本＋作答進度＋最近一次成績 */
 studyRouter.get('/library', async (req, res) => {
   const uid = req.user!.id
-  const books = await q(pool, 'SELECT b.id, b.name, b.kind, b.qcount, b.minutes, b.skin, o.created_at FROM owned o JOIN books b ON b.id = o.book_id WHERE o.user_id = ? ORDER BY b.sort', [uid])
+  const books = await q(pool, `SELECT b.id, b.name, b.kind, b.qcount, b.minutes, b.skin, o.created_at FROM owned o JOIN ${B(req.sandbox!.id)} b ON b.id = o.book_id WHERE o.user_id = ? ORDER BY b.sort`, [uid])
   const atts = await q(
     pool,
     `SELECT a.*, (SELECT COUNT(*) FROM answers x WHERE x.attempt_id = a.id AND x.choice IS NOT NULL) AS answered
@@ -82,8 +83,8 @@ studyRouter.post('/attempts', async (req, res) => {
 
 studyRouter.get('/attempts/:id', async (req, res) => {
   const a = await getAttempt(req.user!.id, idParam(req.params.id))
-  const [b] = await q(pool, 'SELECT id, name, kind, qcount, minutes, parts FROM books WHERE id = ?', [a.book_id])
-  const rows = await questionRows(a.book_id as string)
+  const [b] = await q(pool, `SELECT id, name, kind, qcount, minutes, parts FROM ${B(req.sandbox!.id)} bk WHERE id = ?`, [a.book_id])
+  const rows = await questionRows(a.book_id as string, req.sandbox!.id)
   const state = await attemptState(a)
   // 練習模式：已經對過答案的題目，連同解答一起給
   const reviews: Record<number, QuestionReview> = {}
@@ -108,7 +109,7 @@ studyRouter.put('/attempts/:id/answers', async (req, res) => {
   const id = idParam(req.params.id)
   const a = await openAttempt(req.user!.id, id)
   const d = body(req, answerSchema)
-  const [qq] = await q(pool, 'SELECT options FROM questions WHERE book_id = ? AND no = ?', [a.book_id, d.no])
+  const [qq] = await q(pool, `SELECT options FROM ${Q(req.sandbox!.id)} qx WHERE book_id = ? AND no = ?`, [a.book_id, d.no])
   if (!qq) throw notFound('沒有這一題')
   if (d.choice != null && d.choice >= json<string[]>(qq.options, []).length) throw badRequest('選項不存在')
   const [cur] = await q(pool, 'SELECT checked FROM answers WHERE attempt_id = ? AND no = ?', [id, d.no])
@@ -141,7 +142,7 @@ studyRouter.post('/attempts/:id/check', async (req, res) => {
   const [ans] = await q(pool, 'SELECT choice FROM answers WHERE attempt_id = ? AND no = ?', [id, no])
   if (ans?.choice == null) throw badRequest('請先選一個答案')
   await exec(pool, 'UPDATE answers SET checked = 1 WHERE attempt_id = ? AND no = ?', [id, no])
-  const [r] = await q(pool, 'SELECT qq.*, g.scene, g.directions, g.script FROM questions qq JOIN qgroups g ON g.id = qq.group_id WHERE qq.book_id = ? AND qq.no = ?', [a.book_id, no])
+  const [r] = await q(pool, `SELECT qq.*, g.scene, g.directions, g.script FROM ${Q(req.sandbox!.id)} qq JOIN qgroups g ON g.id = qq.group_id WHERE qq.book_id = ? AND qq.no = ?`, [a.book_id, no])
   res.json({ review: toReview(r), correct: ans.choice === r.answer })
 })
 
@@ -161,8 +162,8 @@ studyRouter.get('/attempts/:id/review', async (req, res) => {
   const a = await getAttempt(req.user!.id, idParam(req.params.id))
   if (a.status !== 'submitted') throw new HttpError(409, '交卷後才能查看解答', 'NOT_SUBMITTED')
   const state = await attemptState(a)
-  const rows = await questionRows(a.book_id as string)
-  const [b] = await q(pool, 'SELECT id, name, kind, qcount, parts FROM books WHERE id = ?', [a.book_id])
+  const rows = await questionRows(a.book_id as string, req.sandbox!.id)
+  const [b] = await q(pool, `SELECT id, name, kind, qcount, parts FROM ${B(req.sandbox!.id)} bk WHERE id = ?`, [a.book_id])
   res.json({ state, book: { ...b, parts: json(b.parts, []) }, questions: rows.map(toReview) })
 })
 
@@ -171,7 +172,7 @@ studyRouter.get('/history', async (req, res) => {
     pool,
     `SELECT a.id, a.mode, a.status, a.started_at, a.submitted_at, a.score, a.correct, a.total, b.name, b.qcount,
        (SELECT COUNT(*) FROM answers x WHERE x.attempt_id = a.id AND x.choice IS NOT NULL) AS answered
-     FROM attempts a JOIN books b ON b.id = a.book_id WHERE a.user_id = ? ORDER BY a.started_at DESC`,
+     FROM attempts a JOIN ${B(req.sandbox!.id)} b ON b.id = a.book_id WHERE a.user_id = ? ORDER BY a.started_at DESC`,
     [req.user!.id],
   )
   res.json({
@@ -208,7 +209,7 @@ studyRouter.get('/stats', async (req, res) => {
 })
 
 studyRouter.get('/feedback', async (req, res) => {
-  const rows = await q(pool, 'SELECT f.*, b.name FROM feedback f LEFT JOIN books b ON b.id = f.book_id WHERE f.user_id = ? ORDER BY f.created_at DESC', [req.user!.id])
+  const rows = await q(pool, `SELECT f.*, b.name FROM feedback f LEFT JOIN ${B(req.sandbox!.id)} b ON b.id = f.book_id WHERE f.user_id = ? ORDER BY f.created_at DESC`, [req.user!.id])
   res.json({
     items: rows.map((r) => ({ id: r.id, category: r.category, bookName: r.name ?? null, qno: r.qno, content: r.content, reply: r.reply, createdAt: dt(r.created_at), repliedAt: dt(r.replied_at) })),
   })

@@ -1,6 +1,7 @@
 // 作答：開始、存答案、計時、交卷計分、成績與弱點統計
 import { PARTS, toScaled, type AttemptResult, type AttemptState } from '@ewb/shared'
 import { exec, pool, q, type Db, type Row } from '../db/pool'
+import { B, Q, sbxOf } from './overrides'
 import { HttpError, notFound } from '../lib/errors'
 
 const asDate = (v: unknown) => (v ? new Date(String(v).replace(' ', 'T') + 'Z') : null)
@@ -38,7 +39,7 @@ export async function attemptState(a: Row): Promise<AttemptState> {
 export async function startAttempt(userId: number, bookId: string, mode: 'exam' | 'practice') {
   const [own] = await q(pool, 'SELECT 1 FROM owned WHERE user_id = ? AND book_id = ?', [userId, bookId])
   if (!own) throw new HttpError(403, '尚未購買這本題本', 'NOT_OWNED')
-  const [b] = await q(pool, 'SELECT minutes, kind FROM books WHERE id = ?', [bookId])
+  const [b] = await q(pool, `SELECT minutes, kind FROM ${B(await sbxOf(userId))} bk WHERE id = ?`, [bookId])
   if (mode === 'exam' && b.kind !== '模擬測驗') throw new HttpError(400, '練習題本只能用練習模式作答')
   const [cur] = await q(pool, "SELECT id FROM attempts WHERE user_id = ? AND book_id = ? AND mode = ? AND status = 'in_progress' ORDER BY id DESC LIMIT 1", [userId, bookId, mode])
   if (cur) {
@@ -58,7 +59,7 @@ export async function submitAttempt(userId: number, id: number) {
   const [{ correct, total }] = await q<{ correct: number; total: number }>(
     pool,
     `SELECT COALESCE(SUM(ans.choice = qq.answer), 0) AS correct, COUNT(qq.no) AS total
-     FROM questions qq LEFT JOIN answers ans ON ans.attempt_id = ? AND ans.no = qq.no
+     FROM ${Q(await sbxOf(userId))} qq LEFT JOIN answers ans ON ans.attempt_id = ? AND ans.no = qq.no
      WHERE qq.book_id = ?`,
     [id, a.book_id],
   )
@@ -69,11 +70,12 @@ export async function submitAttempt(userId: number, id: number) {
 export async function attemptResult(userId: number, id: number): Promise<AttemptResult> {
   const a = await getAttempt(userId, id)
   if (a.status !== 'submitted') throw new HttpError(409, '尚未交卷', 'NOT_SUBMITTED')
-  const [b] = await q(pool, 'SELECT name FROM books WHERE id = ?', [a.book_id])
+  const sbx = await sbxOf(userId)
+  const [b] = await q(pool, `SELECT name FROM ${B(sbx)} bk WHERE id = ?`, [a.book_id])
   const rows = await q(
     pool,
     `SELECT qq.part, qq.qtype, (ans.choice = qq.answer) AS ok, ans.choice IS NOT NULL AS done
-     FROM questions qq LEFT JOIN answers ans ON ans.attempt_id = ? AND ans.no = qq.no WHERE qq.book_id = ?`,
+     FROM ${Q(sbx)} qq LEFT JOIN answers ans ON ans.attempt_id = ? AND ans.no = qq.no WHERE qq.book_id = ?`,
     [id, a.book_id],
   )
   const parts = new Map<number, { correct: number; total: number }>()
@@ -115,7 +117,7 @@ export async function weakness(userId: number) {
   const rows = await q(
     pool,
     `SELECT qq.part, qq.qtype, COUNT(*) AS total, SUM(ans.choice = qq.answer) AS correct
-     FROM attempts at JOIN questions qq ON qq.book_id = at.book_id
+     FROM attempts at JOIN ${Q(await sbxOf(userId))} qq ON qq.book_id = at.book_id
      LEFT JOIN answers ans ON ans.attempt_id = at.id AND ans.no = qq.no
      WHERE at.user_id = ? AND at.status = 'submitted' AND (at.mode = 'exam' OR ans.checked = 1)
      GROUP BY qq.part, qq.qtype`,

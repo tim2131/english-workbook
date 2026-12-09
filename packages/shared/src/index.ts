@@ -4,6 +4,14 @@ import { z } from 'zod'
 /* ------------------------------------------------------------ 常數 */
 /** 示範帳號：每位訪客的沙盒都有一組，登入頁直接帶入 */
 export const DEMO = { email: 'member@example.com', password: 'Demo1234!' } as const
+/** 三種身分的示範帳號（密碼相同）：考生、管理者、通路（補習班） */
+export const ROLES = ['member', 'admin', 'partner'] as const
+export type Role = (typeof ROLES)[number]
+export const DEMO_ACCOUNTS = [
+  { role: 'member', email: 'member@example.com', label: '考生', name: '蔡小明' },
+  { role: 'admin', email: 'admin@example.com', label: '管理者', name: '林雅婷' },
+  { role: 'partner', email: 'partner@example.com', label: '補習班', name: '陳主任' },
+] as const
 
 export const PARTS = [
   { id: 1, name: 'Part 1 · 照片描述', short: '照片描述', from: 1, to: 6 },
@@ -98,6 +106,31 @@ export const feedbackSchema = z.object({
   content: z.string().trim().min(5, '請至少輸入 5 個字').max(500, '最多 500 字'),
 })
 
+/* ------------------------------------------------------------ 後台驗證規則 */
+export const ORDER_STATUS = { paid: '已付款', failed: '付款失敗', refunded: '已退款' } as const
+export const bookUpdateSchema = z.object({
+  name: z.string().trim().min(2, '題本名稱至少 2 個字').max(40, '題本名稱最多 40 個字'),
+  price: z.coerce.number().int('價格請輸入整數').min(0, '價格不能小於 0').max(9999, '價格最多 9,999'),
+  onSale: z.boolean(),
+  intro: z.string().trim().min(10, '介紹至少 10 個字').max(400, '介紹最多 400 個字'),
+})
+export const questionUpdateSchema = z.object({
+  prompt: z.string().trim().max(400, '題幹最多 400 個字').nullable(),
+  options: z.array(z.string().trim().min(1, '選項不能空白').max(160, '選項最多 160 個字')).min(3).max(4),
+  answer: z.coerce.number().int().min(0).max(3),
+  explain: z.string().trim().min(10, '解析至少 10 個字').max(600, '解析最多 600 個字'),
+})
+export const refundSchema = z.object({ reason: z.string().trim().min(2, '請填寫退款原因').max(100, '最多 100 個字') })
+export const batchCreateSchema = z.object({
+  name: z.string().trim().min(2, '請填寫批次名稱').max(30, '批次名稱最多 30 個字'),
+  bookId: z.string().regex(/^[a-z0-9]{1,8}$/, '請選擇題本'),
+  channelId: z.coerce.number().int().positive('請選擇通路'),
+  qty: z.coerce.number().int('數量請輸入整數').min(1, '至少 1 組').max(200, '一次最多 200 組'),
+  days: z.coerce.number().int().min(0).max(730),
+})
+export const replySchema = z.object({ reply: z.string().trim().min(5, '回覆至少 5 個字').max(500, '回覆最多 500 個字') })
+export const memberStatusSchema = z.object({ status: z.enum(['active', 'suspended']), reason: z.string().trim().max(100).optional() })
+
 /* ------------------------------------------------------------ 資料型別 */
 export interface Me {
   email: string
@@ -106,6 +139,9 @@ export interface Me {
   verified: boolean
   createdAt: string
   prefs: Prefs
+  role: Role
+  /** 通路帳號所屬的補習班／學校 */
+  channel?: string | null
 }
 export interface Book {
   id: string
