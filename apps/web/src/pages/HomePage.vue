@@ -37,6 +37,7 @@ const latest = () => lib.value.filter((x) => x.last && x.kind === '模擬測驗'
         </div>
         <RouterLink class="btn acc pill" style="width:100%;margin-top:2px" to="/store">查看更多題本<Icon n="chev" /></RouterLink>
 
+        <div class="home2"><div>
         <p class="sechead" style="margin:26px 0 14px">我的進度<i class="bar" /></p>
         <template v-for="x in lib.filter((l) => l.current)" :key="x.id">
           <div class="pcard" style="padding:14px">
@@ -52,6 +53,7 @@ const latest = () => lib.value.filter((x) => x.last && x.kind === '模擬測驗'
         </template>
         <div v-if="!loading && !lib.some((l) => l.current)" class="empty">目前沒有進行中的測驗。<RouterLink class="link" to="/library">到我的題本開始作答</RouterLink></div>
 
+        </div><div>
         <p class="sechead" style="margin:26px 0 14px">其他入口<i class="bar" /></p>
         <div class="list">
           <RouterLink class="row" to="/library"><span class="row-l"><span class="a">練習題本</span><span class="b">不限時 · 選完即時對答案</span></span><span style="color:var(--ink-3)"><Icon n="chev" /></span></RouterLink>
@@ -59,6 +61,7 @@ const latest = () => lib.value.filter((x) => x.last && x.kind === '模擬測驗'
           <RouterLink class="row" to="/redeem"><span class="row-l"><span class="a">兌換代碼</span><span class="b">補習班與學校通路</span></span><span style="color:var(--ink-3)"><Icon n="chev" /></span></RouterLink>
           <RouterLink v-if="latest()" class="row" :to="`/attempts/${latest()!.last!.id}/result`"><span class="row-l"><span class="a">最近成績</span><span class="b">{{ latest()!.name }} {{ latest()!.last!.score }} 分 · {{ md(latest()!.last!.submittedAt) }}</span></span><span style="color:var(--ink-3)"><Icon n="chev" /></span></RouterLink>
         </div>
+        </div></div>
       </div>
       <SiteFoot />
     </div>

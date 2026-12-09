@@ -14,6 +14,25 @@ const back = computed(() => {
   // 從其他頁帶 ?from= 進來時，返回原頁
   return typeof route.query.from === 'string' && route.query.from.startsWith('/') ? route.query.from : b
 })
+// 桌機頂列：麵包屑（沿著「返回」一路往上找，最多三層）；第一層頁面改顯示問候
+const crumbs = computed(() => {
+  if (!route.meta.depth) return []
+  const out: { title: string; to?: string }[] = [{ title: route.meta.title }]
+  let to = back.value
+  for (let i = 0; to && i < 3; i++) {
+    const r = router.resolve(to)
+    if (!r.matched.length) break
+    out.unshift({ title: r.meta.title, to: r.fullPath })
+    const b = r.meta.back
+    to = !r.meta.depth || !b ? null : typeof b === 'function' ? b(r as unknown as typeof route) : b
+  }
+  return out
+})
+const hello = computed(() => {
+  const h = new Date().getHours()
+  return (h < 11 ? '早安' : h < 18 ? '午安' : '晚安') + (s.me ? '，' + s.me.name : '')
+})
+const today = new Date().toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' })
 </script>
 <template>
   <div class="brandbar">
@@ -23,10 +42,19 @@ const back = computed(() => {
     <RouterLink to="/" class="nm" style="display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#fff;text-decoration:none">
       <span style="display:inline-flex;color:#fff"><Logo :size="21" /></span>英語題本
     </RouterLink>
+    <!-- 桌機才顯示：麵包屑或問候 -->
+    <nav v-if="crumbs.length" class="bb-crumb" aria-label="目前位置">
+      <template v-for="(c, i) in crumbs" :key="i">
+        <RouterLink v-if="c.to" :to="c.to">{{ c.title }}</RouterLink>
+        <b v-else aria-current="page">{{ c.title }}</b>
+        <Icon v-if="i < crumbs.length - 1" n="chev" />
+      </template>
+    </nav>
+    <p v-else class="bb-crumb"><b>{{ s.me ? hello : route.meta.title }}</b><span v-if="s.me" class="bb-date">{{ today }}</span></p>
     <button aria-label="購物車" style="position:relative" @click="router.push(s.me ? '/cart' : '/login')">
       <Icon n="cart" />
-      <span v-if="s.cartCount" style="position:absolute;top:2px;right:1px;min-width:15px;height:15px;border-radius:9px;background:var(--wrong);color:#fff;font-size:9.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 3px;line-height:1">{{ s.cartCount }}</span>
+      <span v-if="s.cartCount" class="bb-badge">{{ s.cartCount }}</span>
     </button>
-    <button aria-label="會員中心" @click="router.push(s.me ? '/member' : '/login')"><Icon n="user" /></button>
+    <button class="bb-user" aria-label="會員中心" @click="router.push(s.me ? '/member' : '/login')"><Icon n="user" /></button>
   </div>
 </template>

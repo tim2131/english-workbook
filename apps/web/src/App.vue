@@ -5,6 +5,8 @@ import { useSession } from './stores/session'
 import Brandbar from './components/Brandbar.vue'
 import Tabbar from './components/Tabbar.vue'
 import Splash from './components/Splash.vue'
+import SideNav from './components/SideNav.vue'
+import AuthArt from './components/AuthArt.vue'
 
 const s = useSession()
 const route = useRoute()
@@ -25,14 +27,19 @@ router.beforeResolve((to, from) => {
 onMounted(() => { if (splash.value) setTimeout(() => { splash.value = false; try { sessionStorage.setItem('ewb-splash', '1') } catch { /* 無痕模式 */ } }, 1400) })
 const fs = computed(() => ({ 小: 'fs-small', 標準: '', 大: 'fs-large' })[s.me?.prefs.fontSize ?? '標準'])
 // 同一頁換參數（例如解答換題）不重建整頁
+// 桌機：登入／註冊流程用左右分割版面（左邊品牌主視覺），其他頁面用左側導覽
+const AUTH = ['login', 'register', 'registerDone', 'verify', 'forgot', 'forgotSent', 'reset']
+const authLayout = computed(() => AUTH.includes(String(route.name)))
 const pageKey = (r: typeof route) => r.name === 'attempt' || r.name === 'review' ? String(r.name) + r.params.id : r.fullPath.split('?')[0]
 </script>
 
 <template>
-  <div class="app" :class="[fs, { narrow: route.meta.narrow }]">
+  <div class="app" :class="[fs, { narrow: route.meta.narrow, authl: authLayout, focus: route.name === 'attempt' }]">
     <Transition name="fade">
       <Splash v-if="splash" style="position:absolute;inset:0;z-index:80" />
     </Transition>
+    <AuthArt v-if="authLayout" />
+    <SideNav v-else />
     <Brandbar />
     <div class="stack">
       <RouterView v-slot="{ Component, route: r }">
