@@ -37,7 +37,7 @@
 - **前端**：Vue 3、Vue Router、Pinia、Vite、TypeScript；PWA（manifest、Service Worker、離線外殼）；頁面轉場（往內推入／返回推回／分頁淡入）、彈窗與抽屜動畫
 - **後端**：Node.js、Express 5、TypeScript、Zod 驗證；前後端共用驗證規則與型別（`packages/shared`）
 - **資料庫**：MySQL 8（正式環境 TiDB Cloud，TLS 加密連線），參數化查詢、交易、外鍵連鎖刪除
-- **部署**：Docker 多階段建置、Render Blueprint；`docker compose up` 可在本機一鍵啟動
+- **部署**：Vercel（前端 CDN＋API 無伺服器函式）＋ TiDB Cloud；Docker 多階段建置，`docker compose up` 可在本機一鍵啟動
 
 ## 資安設計
 
