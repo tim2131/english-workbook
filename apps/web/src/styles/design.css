@@ -142,6 +142,8 @@
   .list .row{background:var(--surface);padding:13px 15px;display:flex;align-items:center;
     justify-content:space-between;gap:12px;width:100%;min-height:52px}
   .list .row:hover{background:var(--surface-2)}
+  /* 右側只放一個箭頭圖示的格子：直接置中，不受行高影響 */
+  .list .row span:has(>i.fai:only-child){display:flex;align-items:center;flex:none}
   .row-l{display:flex;flex-direction:column;gap:2px;min-width:0}
   .row-l .a{font-size:14px;font-weight:500}
   .row-l .b{font-size:12px;color:var(--ink-3)}
@@ -345,10 +347,11 @@
   [data-on="1"]>.sq,.sq[data-on="1"]{background:var(--key);border-color:var(--key);color:#fff}
 
   /* 題目選項列 */
-  .qopt{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px 12px;background:var(--surface);
+  .qopt{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:center;gap:10px;width:100%;padding:10px 12px;background:var(--surface);
     border-bottom:1px solid var(--line-2);min-height:44px;text-align:left}
   .qopt:last-child{border-bottom:0}
   .qopt .tx{font-size:13.5px;line-height:1.7;flex:1;min-width:0}
+  .qopt>.sq{margin-top:3px}
   .qopt .zh{display:block;font-size:12px;color:var(--ink-3);margin-top:2px}
   .qopt[data-r="right"]{background:var(--right-soft)}
   .qopt[data-r="wrong"]{background:var(--wrong-soft)}

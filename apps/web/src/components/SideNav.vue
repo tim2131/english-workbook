@@ -64,7 +64,7 @@ const badge = (b?: string) => (b === 'feedback' ? s.fbPending : 0)
     <div class="sn-sp" />
     <RouterLink v-if="s.me" :to="staff ? `/${staff}/account` : '/account'" class="sn-me" :aria-current="route.meta.nav === 'account' ? 'page' : undefined">
       <span class="avatar">{{ initial }}</span>
-      <span class="sn-mt"><b>{{ s.me.name }}</b><span>{{ staff ? ROLE_NAME[staff] + '・' + s.me.email : s.me.email }}</span></span>
+      <span class="sn-mt"><b>{{ s.me.name }}</b><span>{{ staff ? ROLE_NAME[staff] : s.me.email }}</span></span>
       <Icon n="chev" />
     </RouterLink>
     <RouterLink v-else to="/login" class="sbtn" style="margin:0">登入／註冊</RouterLink>
