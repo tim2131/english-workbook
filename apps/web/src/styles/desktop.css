@@ -3,7 +3,7 @@
    尺寸：整個 App 依螢幕寬度放大 1.1／1.2／1.35 倍，字、圖示、按鈕跟著變大
          Figma 桌機稿 1440×1024 對應 1.2 倍（版面寬度 1200） */
 .sidenav,.authart,.bb-crumb{display:none}
-.bb-badge{position:absolute;top:2px;right:1px;min-width:15px;height:15px;border-radius:9px;background:var(--wrong);color:#fff;
+.bb-badge{position:absolute;top:2px;right:1px;min-width:15px;height:15px;border-radius:9px;background:var(--wrong);color:var(--c-white);
   font-size:9.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 3px;line-height:1}
 
 @media (min-width:1100px){
@@ -14,26 +14,26 @@
 
   /* ---- 左側導覽 ---- */
   .sidenav{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;gap:4px;min-height:0;overflow-y:auto;
-    background:linear-gradient(180deg,#145489 0%,#12406E 100%);color:#fff;padding:20px 14px 16px}
-  .sn-brand,.aa-brand{display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none;padding:4px 8px 22px}
-  .sn-mk{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex:none;color:#fff}
+    background:linear-gradient(180deg,var(--c-blue-692) 0%,var(--c-blue-749) 100%);color:var(--c-white);padding:20px 14px 16px}
+  .sn-brand,.aa-brand{display:flex;align-items:center;gap:11px;color:var(--c-white);text-decoration:none;padding:4px 8px 22px}
+  .sn-mk{width:44px;height:44px;border-radius:12px;background:var(--c-white-a14);display:flex;align-items:center;justify-content:center;flex:none;color:var(--c-white)}
   .sn-tx b{display:block;font-size:18px;font-weight:700;letter-spacing:.04em;line-height:1.25}
   .sn-tx span{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.16em;opacity:.7;line-height:1.6}
   .sn-grp{display:flex;flex-direction:column;gap:3px}
   .sn-it{position:relative;display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:10px;
-    color:rgba(255,255,255,.8);text-decoration:none;font-size:15px;font-weight:500;transition:background .14s,color .14s}
+    color:var(--c-white-a80);text-decoration:none;font-size:15px;font-weight:500;transition:background .14s,color .14s}
   .sn-it .fai svg{width:21px;height:21px}
   .sn-it.sm{min-height:40px;font-size:14px;font-weight:400}
   .sn-it.sm .fai svg{width:18px;height:18px}
-  .sn-it:hover{background:rgba(255,255,255,.08);color:#fff}
-  .sn-it[aria-current="page"]{background:rgba(255,255,255,.15);color:#fff;font-weight:700}
+  .sn-it:hover{background:var(--c-white-a08);color:var(--c-white)}
+  .sn-it[aria-current="page"]{background:var(--c-white-a15);color:var(--c-white);font-weight:700}
   .sn-it[aria-current="page"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
   .sn-bd{margin-left:auto;min-width:22px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-ink);
     font-style:normal;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px}
-  .sn-lb{margin:18px 14px 6px;font-size:11.5px;letter-spacing:.12em;color:rgba(255,255,255,.5)}
+  .sn-lb{margin:18px 14px 6px;font-size:11.5px;letter-spacing:.12em;color:var(--c-white-a50)}
   .sn-sp{flex:1;min-height:16px}
-  .sn-me{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;text-decoration:none}
-  .sn-me:hover{background:rgba(255,255,255,.14)}
+  .sn-me{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--c-white-a08);color:var(--c-white);text-decoration:none}
+  .sn-me:hover{background:var(--c-white-a14)}
   .sn-me .avatar{width:38px;height:38px;font-size:16px;background:var(--accent);color:var(--accent-ink)}
   .sn-mt{flex:1;min-width:0}
   .sn-mt b{display:block;font-size:14px;line-height:1.4}
@@ -133,22 +133,22 @@
   .app.authl .page>.body>:first-child{margin-top:auto}
   .app.authl .page>.body>:last-child{margin-bottom:auto}
   .app.authl .page>.body>.bmain{margin-top:auto;margin-bottom:auto}
-  .authart{grid-column:1;grid-row:1;position:relative;display:block;overflow:hidden;color:#fff;background:#12406E}
+  .authart{grid-column:1;grid-row:1;position:relative;display:block;overflow:hidden;color:var(--c-white);background:var(--c-blue-749)}
   .aa-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .aa-shade{position:absolute;inset:0;background:linear-gradient(160deg,rgba(23,96,158,.94) 0%,rgba(18,64,110,.9) 55%,rgba(13,40,68,.95) 100%)}
+  .aa-shade{position:absolute;inset:0;background:linear-gradient(160deg,var(--c-blue-645-a94) 0%,var(--c-blue-749-a90) 55%,var(--c-blue-841-a95) 100%)}
   .aa-in{position:relative;height:100%;display:flex;flex-direction:column;gap:28px;padding:36px 48px 32px;overflow-y:auto}
   .aa-brand{padding:0}
   .aa-hd{margin-top:auto}
   .aa-eb{margin:0 0 12px;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent)}
   .authart h1{margin:0;font-size:40px;line-height:1.3;font-weight:700;letter-spacing:.04em}
-  .aa-sub{margin:14px 0 0;font-size:15px;line-height:1.8;color:rgba(255,255,255,.82);max-width:30em}
+  .aa-sub{margin:14px 0 0;font-size:15px;line-height:1.8;color:var(--c-white-a82);max-width:30em}
   .aa-ft{list-style:none;margin:0 0 auto;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-  .aa-ft li{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:14px 16px}
+  .aa-ft li{display:flex;gap:12px;align-items:flex-start;background:var(--c-white-a08);border:1px solid var(--c-white-a14);border-radius:12px;padding:14px 16px}
   .aa-ic{width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;flex:none}
   .aa-ic svg{width:14px;height:14px}
   .aa-ft b{display:block;font-size:14.5px;line-height:1.5}
-  .aa-ft em{display:block;font-style:normal;font-size:12.5px;line-height:1.6;color:rgba(255,255,255,.72);margin-top:2px}
-  .aa-cp{margin:0;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:rgba(255,255,255,.45)}
+  .aa-ft em{display:block;font-style:normal;font-size:12.5px;line-height:1.6;color:var(--c-white-a72);margin-top:2px}
+  .aa-cp{margin:0;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--c-white-a45)}
   .app.authl .authhead{display:none}
   .app.authl .sechead{font-size:26px}
 }
