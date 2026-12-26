@@ -1,6 +1,6 @@
 /* App 外殼：全螢幕、頁面轉場、真正的表單欄位、提示訊息 */
 html,body,#app{height:100%}
-body{overflow:hidden;overscroll-behavior:none}
+body{text-wrap:pretty;/* 段落最後一行不要只剩一個字 */overflow:hidden;overscroll-behavior:none}
 #app{display:flex;justify-content:center}
 .app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:var(--paper);
   padding-top:env(safe-area-inset-top,0px)}
