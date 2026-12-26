@@ -232,7 +232,7 @@ const audioText = computed(() => {
         </template>
       </div>
       <button class="btn out xs" style="width:100%;margin-top:9px" @click="modal = 'submit'">{{ practice ? '結束練習' : '提前交卷' }}</button>
-      <p class="tiny" style="margin:14px 0 0;text-align:center">每選一題就自動儲存　·　鍵盤可用 A–D 作答、← → 換題、F 標記</p>
+      <p class="tiny" style="margin:14px 0 0;text-align:center">每選一題就自動儲存<span class="kbd-tip">　·　鍵盤可用 A–D 作答、← → 換題、F 標記</span></p>
     </div>
 
     <template #side>
