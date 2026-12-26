@@ -106,3 +106,5 @@ a.btn.acc{color:var(--accent-ink)}
 a.sbtn{color:var(--accent-ink)}
 a.sbtn.out{color:var(--key)}
 .scard.key a.sbtn{color:var(--key)}
+/* 鍵盤提示只給有鍵盤的裝置看，手機不顯示 */
+@media (max-width:600px){.kbd-tip{display:none}}
