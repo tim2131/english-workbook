@@ -26,6 +26,6 @@ onMounted(async () => {
     <TransitionGroup v-else name="fade" tag="div" class="bgrid">
       <BookCard v-for="b in list" :key="b.id" :b="b" @open="router.push(`/books/${b.id}`)" @add="shop.add(b)" @buy="shop.buy(b)" @start="shop.start(b)" />
     </TransitionGroup>
-    <p class="tiny" style="margin-top:6px">已擁有的題本不隱藏，改標記狀態——避免重複購買。</p>
+    <p class="tiny" style="margin-top:6px">買過的題本會標示「已擁有」，不會重複購買。</p>
   </Page>
 </template>
