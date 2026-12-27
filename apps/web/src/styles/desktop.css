@@ -121,6 +121,8 @@
   .sitefoot p:nth-of-type(3){grid-column:3;grid-row:1}
   .sitefoot p:nth-of-type(4){grid-column:3;grid-row:2}
   .sitefoot .cp{grid-column:1/-1;grid-row:4}
+  /* 電話、傳真排同一行，號碼不從中間斷開 */
+  .sitefoot p:nth-of-type(2){white-space:nowrap}
 
   /* ---- 登入／註冊流程：左邊品牌主視覺，右邊表單 ---- */
   .app.authl{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
@@ -160,3 +162,5 @@
   .app.focus .brandbar{display:none}
   .app.focus .stack{grid-row:1/-1}
 }
+/* 1280 以下的欄位放不下一行：電話、傳真各一行 */
+@media (min-width:1100px) and (max-width:1270px){.sitefoot p:nth-of-type(2){white-space:normal}.sitefoot .ln{display:block}.sitefoot .dot{display:none}}

@@ -315,6 +315,8 @@
   .sitefoot .lockup{color:var(--c-white);margin-bottom:14px}
   .sitefoot .co{font-size:13px;font-weight:700;color:var(--c-white);margin:0 0 8px}
   .sitefoot p{margin:0;font-size:12px;line-height:1.95;color:var(--c-white-a72)}
+  .sitefoot .ln{white-space:nowrap}
+  .sitefoot .dot{font-style:normal}
   .sitefoot .cp{border-top:1px solid var(--c-white-a12);margin-top:14px;padding-top:12px;
     font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--c-white-a45)}
   .pcard .ds{font-size:12.5px;line-height:1.7;color:var(--ink-2);margin:0 0 8px}

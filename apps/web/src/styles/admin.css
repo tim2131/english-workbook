@@ -168,14 +168,15 @@ a.kpi:hover{border-color:var(--line-3)}
 .panel-h a:hover{text-decoration:underline}
 .panel .list{border-radius:6px}
 .panel .tiny{margin:0}
-.chart{display:flex;align-items:flex-end;gap:4px;height:132px;padding-top:18px}
+.chart{display:flex;align-items:flex-end;gap:4px;height:132px;padding-top:4px}
 .chart .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%;min-width:0;position:relative}
 .chart .c i{display:block;width:100%;max-width:26px;border-radius:4px 4px 2px 2px;background:var(--sky);min-height:3px;transition:background .14s}
 .chart .c.z i{background:var(--line)}
 .chart .c.on i{background:var(--key)}
 .chart .c:hover i{background:var(--key-dark)}
 .chart .c b{font-size:9.5px;font-weight:500;color:var(--ink-3);font-family:var(--mono);line-height:1}
-.chart .c em{position:absolute;top:-2px;font-style:normal;font-family:var(--mono);font-size:10px;color:var(--key);font-weight:600;opacity:0;transition:opacity .14s;white-space:nowrap}
+/* 金額跟著長條走，永遠在長條上面，不會壓在長條上 */
+.chart .c em{line-height:1;font-style:normal;font-family:var(--mono);font-size:10px;color:var(--key);font-weight:600;opacity:0;transition:opacity .14s;white-space:nowrap}
 .chart .c em{opacity:1;color:var(--ink-2);font-weight:500}
 .chart .c.on em{color:var(--key);font-weight:700}
 .chart-f{display:flex;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line-2);font-size:12px;color:var(--ink-3)}
@@ -367,4 +368,31 @@ a.kpi:hover{border-color:var(--line-3)}
   .pnav button{min-width:38px;height:38px;font-size:13.5px}
   .rolepick button{padding:12px 6px 11px}
   .cards.g2{gap:14px}
+}
+
+/* 下拉選單：選項文字完整顯示，不變成「全部…」；題庫的題本名稱最長，多給一點寬度 */
+@media (min-width:700px){
+  .asel{min-width:126px}
+  .afilter.wrap .asel:nth-child(2){flex:0 0 202px}
+}
+@media (max-width:699px){
+  .afilter.wrap .asel:nth-child(2) .lb{display:none}
+  .afilter.wrap .asel:nth-child(2) select{padding-left:11px}
+}
+@media (max-width:370px){
+  .afilter.wrap .asel:nth-child(2){flex-basis:100%}
+}
+@media (min-width:700px) and (max-width:1100px){
+  .afilter:not(.wrap) .asearch{min-width:280px}
+}
+/* 會員明細的最近作答：平板欄位窄，縮小留白，「練習」不拆成直的兩個字 */
+@media (min-width:700px) and (max-width:1100px){
+  .atable.tight th,.atable.tight td{padding-left:6px;padding-right:6px}
+  .atable.tight th:first-child,.atable.tight td:first-child{padding-left:10px}
+  .atable.tight th:last-child,.atable.tight td:last-child{padding-right:8px}
+}
+@media (min-width:700px){.atable.tight td:not(.main){white-space:nowrap}}
+@media (min-width:700px) and (max-width:810px){
+  .atable.tight .t1{white-space:nowrap}
+  .atable.tight td.num{white-space:normal}
 }
