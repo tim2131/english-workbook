@@ -89,7 +89,7 @@ const dayLabel = (iso: string) => String(Number(iso.slice(8, 10)))
           <div class="chart" role="img" :aria-label="`近 14 天營收合計 ${money(sum14)}`">
             <div v-for="(x, i) in d.revenue14" :key="x.date" class="c" :class="{ on: x.total === max14 && x.total > 0, z: !x.total }" :title="`${x.date.slice(5).replace('-', '/')}：${money(x.total)}（${x.orders} 筆）`">
               <em>{{ x.total ? k(x.total) : '' }}</em>
-              <i :style="{ height: (x.total / max14) * 100 + '%' }" />
+              <i :style="{ height: `calc((100% - 36px) * ${x.total / max14 || 0})` }" />
               <b>{{ dayLabel(x.date) }}</b>
             </div>
           </div>

@@ -96,7 +96,7 @@ const MODE: Record<string, string> = { exam: '模擬測驗', practice: '練習' 
           <section class="panel">
             <div class="panel-h"><h4><Icon n="clock" />最近作答</h4></div>
             <div v-if="d.attempts.length" class="tblwrap">
-              <table class="atable">
+              <table class="atable tight">
                 <thead><tr><th>題本</th><th>模式</th><th class="r">成績</th><th>時間</th></tr></thead>
                 <tbody>
                   <tr v-for="a in d.attempts" :key="a.id">
