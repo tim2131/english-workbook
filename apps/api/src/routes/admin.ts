@@ -25,11 +25,13 @@ const pg = (req: Request, per = PER) => {
 }
 const out = <T>(rows: T[], total: number, page: number, per: number) => ({ data: rows, total, page: Math.min(page, Math.max(1, Math.ceil(total / per))), pages: Math.max(1, Math.ceil(total / per)), per })
 /** 期間篩選 */
+// 台灣全年固定 +8 小時；日、月的起點都用台灣時間算
+const TW = 8 * 3600e3
 const RANGE: Record<string, () => Date> = {
   '7d': () => new Date(Date.now() - 7 * 86400e3),
   '30d': () => new Date(Date.now() - 30 * 86400e3),
   '90d': () => new Date(Date.now() - 90 * 86400e3),
-  month: () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)) },
+  month: () => { const d = new Date(Date.now() + TW); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - TW) },
 }
 const like = (s: string) => '%' + s.replace(/[\\%_]/g, (c) => '\\' + c) + '%'
 
@@ -41,8 +43,9 @@ const membersOf = (req: Request) => `(SELECT * FROM users WHERE sandbox_id = ${p
 /* ================================================================ 營運總覽 */
 adminRouter.get('/overview', async (req, res) => {
   const S = sbx(req)
-  const month = RANGE.month()
-  const lastMonth = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() - 1, 1))
+  // 用「近 30 天」和「再往前 30 天」比，月初也看得出趨勢（用當月算的話，1 號一定是 0）
+  const since30 = RANGE['30d']()
+  const prev30 = new Date(since30.getTime() - 30 * 86400e3)
   const [k] = await q(pool, `
     SELECT
       (SELECT COALESCE(SUM(o.total), 0) FROM orders o JOIN users u ON u.id = o.user_id WHERE u.sandbox_id = ? AND o.status = 'paid' AND o.created_at >= ?) AS rev,
@@ -54,13 +57,13 @@ adminRouter.get('/overview', async (req, res) => {
       (SELECT COUNT(*) FROM codes WHERE sandbox_id = ? AND voided = 0) AS codesAll,
       (SELECT COUNT(*) FROM feedback f JOIN users u ON u.id = f.user_id WHERE u.sandbox_id = ? AND f.reply IS NULL) AS pendingFb,
       (SELECT COUNT(*) FROM orders o JOIN users u ON u.id = o.user_id WHERE u.sandbox_id = ? AND o.status = 'failed' AND o.created_at >= ?) AS failed7`,
-  [S, month, S, lastMonth, month, S, month, S, RANGE['30d'](), S, S, S, S, S, RANGE['7d']()])
-  const since = new Date(Date.now() - 13 * 86400e3)
-  since.setUTCHours(0, 0, 0, 0)
-  const days = await q(pool, `SELECT DATE(o.created_at) AS d, SUM(o.total) AS t, COUNT(*) AS n FROM orders o JOIN users u ON u.id = o.user_id
-    WHERE u.sandbox_id = ? AND o.status = 'paid' AND o.created_at >= ? GROUP BY DATE(o.created_at)`, [S, since])
+  [S, since30, S, prev30, since30, S, since30, S, since30, S, S, S, S, S, RANGE['7d']()])
+  const today = new Date(Date.now() + TW).toISOString().slice(0, 10)
+  const since = new Date(Date.parse(today) - TW - 13 * 86400e3)
+  const days = await q(pool, `SELECT DATE(DATE_ADD(o.created_at, INTERVAL 8 HOUR)) AS d, SUM(o.total) AS t, COUNT(*) AS n FROM orders o JOIN users u ON u.id = o.user_id
+    WHERE u.sandbox_id = ? AND o.status = 'paid' AND o.created_at >= ? GROUP BY DATE(DATE_ADD(o.created_at, INTERVAL 8 HOUR))`, [S, since])
   const revenue14 = Array.from({ length: 14 }, (_, i) => {
-    const d = new Date(since.getTime() + i * 86400e3).toISOString().slice(0, 10)
+    const d = new Date(since.getTime() + TW + i * 86400e3).toISOString().slice(0, 10)
     const r = days.find((x) => String(x.d).slice(0, 10) === d)
     return { date: d, total: Number(r?.t ?? 0), orders: Number(r?.n ?? 0) }
   })

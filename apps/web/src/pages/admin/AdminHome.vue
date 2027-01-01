@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 營運總覽：本月營收、訂單、新會員、代碼兌換率；近 14 天營收；熱銷題本；待處理事項
+// 營運總覽：近 30 天營收、訂單、新會員、代碼兌換率；近 14 天營收；熱銷題本；待處理事項
 import { computed, onMounted, ref } from 'vue'
 import { get } from '../../lib/api'
 import { md, money } from '../../lib/format'
@@ -32,13 +32,12 @@ const max14 = computed(() => Math.max(1, ...(d.value?.revenue14.map((x) => x.tot
 const sum14 = computed(() => d.value?.revenue14.reduce((a, x) => a + x.total, 0) ?? 0)
 const ord14 = computed(() => d.value?.revenue14.reduce((a, x) => a + x.orders, 0) ?? 0)
 const topMax = computed(() => Math.max(1, ...(d.value?.top.map((x) => x.revenue) ?? [1])))
-const monthName = new Date().toLocaleDateString('zh-TW', { timeZone: 'Asia/Taipei', month: 'long' })
 const k = (n: number) => (n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : n.toLocaleString())
 const dayLabel = (iso: string) => String(Number(iso.slice(8, 10)))
 </script>
 <template>
   <Page>
-    <AHead title="營運總覽" :sub="`${monthName}的營收、會員與代碼兌換，以及需要處理的事項`">
+    <AHead title="營運總覽" sub="近 30 天的營收、會員與代碼兌換，以及需要處理的事項">
       <RouterLink class="btn out sm" to="/admin/codes?new=1"><Icon n="plus" />產生代碼</RouterLink>
       <RouterLink class="btn sm" to="/admin/orders"><Icon n="receipt" />查看訂單</RouterLink>
     </AHead>
@@ -50,12 +49,12 @@ const dayLabel = (iso: string) => String(Number(iso.slice(8, 10)))
     <template v-else>
       <div class="kpis">
         <div class="kpi key">
-          <span class="k"><Icon n="chart" />{{ monthName }}營收</span>
+          <span class="k"><Icon n="chart" />近 30 天營收</span>
           <span class="v">{{ money(d.kpi.revenue) }}</span>
-          <span class="d"><template v-if="diff != null"><span :class="diff >= 0 ? 'up' : 'dn'">{{ diff >= 0 ? '▲' : '▼' }} {{ Math.abs(diff) }}%</span> 比上月同期</template><template v-else>上月 {{ money(d.kpi.revenueLast) }}</template></span>
+          <span class="d"><template v-if="diff != null"><span :class="diff >= 0 ? 'up' : 'dn'">{{ diff >= 0 ? '▲' : '▼' }} {{ Math.abs(diff) }}%</span> 比前 30 天</template><template v-else>前 30 天 {{ money(d.kpi.revenueLast) }}</template></span>
         </div>
-        <RouterLink class="kpi" to="/admin/orders?status=paid&range=month">
-          <span class="k"><Icon n="receipt" />本月付款訂單</span>
+        <RouterLink class="kpi" to="/admin/orders?status=paid&range=30d">
+          <span class="k"><Icon n="receipt" />近 30 天付款訂單</span>
           <span class="v">{{ d.kpi.orders }}<small>筆</small></span>
           <span class="d">平均每筆 {{ money(d.kpi.orders ? Math.round(d.kpi.revenue / d.kpi.orders) : 0) }}</span>
         </RouterLink>

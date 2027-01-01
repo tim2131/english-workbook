@@ -41,13 +41,13 @@ const pageKey = (r: typeof route) => r.name === 'attempt' || r.name === 'review'
     <AuthArt v-if="authLayout" />
     <SideNav v-else />
     <Brandbar />
-    <div class="stack">
+    <main class="stack">
       <RouterView v-slot="{ Component, route: r }">
         <Transition :name="transition">
           <component :is="Component" :key="pageKey(r)" />
         </Transition>
       </RouterView>
-    </div>
+    </main>
     <Tabbar />
     <Transition name="toast">
       <div v-if="s.toast" :key="s.toast.id" class="toast" :class="{ err: s.toast.err }" role="status">{{ s.toast.text }}</div>
