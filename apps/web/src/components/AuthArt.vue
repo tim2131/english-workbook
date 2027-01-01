@@ -2,6 +2,7 @@
 // 桌機登入／註冊流程左半邊的品牌主視覺（寬度 ≥ 1100 才顯示）
 import Icon from './Icon.vue'
 import Logo from './Logo.vue'
+const year = new Date().getFullYear()
 const FEATS = [
   ['四大 Part 分項練習', '照片描述、應答問題、簡短對話、簡短獨白'],
   ['每題都有中文解析', '題幹、選項都附翻譯，錯在哪一眼看懂'],
@@ -23,7 +24,7 @@ const FEATS = [
       <ul class="aa-ft">
         <li v-for="f in FEATS" :key="f[0]"><span class="aa-ic"><Icon n="check" /></span><span><b>{{ f[0] }}</b><em>{{ f[1] }}</em></span></li>
       </ul>
-      <p class="aa-cp">© 2026 DEMO CO., LTD. · 作品集示範，資料皆為虛構</p>
+      <p class="aa-cp">© {{ year }} DEMO CO., LTD. · 作品集示範，資料皆為虛構</p>
     </div>
   </aside>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Logo from './Logo.vue'
+const year = new Date().getFullYear()
 </script>
 <template>
   <div class="sitefoot">
@@ -8,6 +9,6 @@ import Logo from './Logo.vue'
     <p><span class="ln">Tel：(02) 0000-0000</span><i class="dot">　·　</i><span class="ln">Fax：(02) 0000-0001</span></p>
     <p>Add：100 示範市示範路一段 1 號 2 樓</p>
     <p>Email：service@example.com</p>
-    <p class="cp">© 2026 DEMO CO., LTD. · 作品集示範，資料皆為虛構</p>
+    <p class="cp">© {{ year }} DEMO CO., LTD. · 作品集示範，資料皆為虛構</p>
   </div>
 </template>
